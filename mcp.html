@@ -1,1 +1,90 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MCP server for Castle Make and Play.">
+  <title>MCP for Castle Make and Play</title>
+  </head>
+  <body>
+    <?php
 
+declare(strict_types=1);
+
+namespace App;
+
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
+use Mcp\Capability\Attribute\McpTool;
+
+class CastleTools
+{
+    private Client $http;
+
+    public function __construct()
+    {
+        $token = getenv('CASTLE_API_TOKEN') ?: '';
+
+        $this->http = new Client([
+            'base_uri' => 'https://castle.xyz',
+            'timeout'  => 10.0,
+            'headers'  => [
+                'Accept'        => 'application/json',
+                'Authorization' => $token ? "Bearer {$token}" : '',
+            ],
+        ]);
+    }
+
+    /**
+     * Fetch data from a specific api.castle.xyz endpoint.
+     *
+     * @param string $endpoint Relative API path (e.g., "decks/123" or "users/me")
+     * @param array<string, mixed> $query Optional query parameters
+     * @return string JSON response from Castle
+     */
+    #[McpTool(name: 'castle_get')]
+    public function getResource(string $endpoint, array $query = []): string
+    {
+        try {
+            $response = $this->http->get(ltrim($endpoint, '/'), [
+                'query' => $query,
+            ]);
+
+            return (string) $response->getBody();
+        } catch (GuzzleException $e) {
+            return json_encode([
+                'error'   => true,
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Send a POST request to api.castle.xyz.
+     *
+     * @param string $endpoint Relative API path
+     * @param array<string, mixed> $payload JSON body payload
+     * @return string JSON response from Castle
+     */
+    #[McpTool(name: 'castle_post')]
+    public function postResource(string $endpoint, array $payload = []): string
+    {
+        try {
+            $response = $this->http->post(ltrim($endpoint, '/'), [
+                'json' => $payload,
+            ]);
+
+            return (string) $response->getBody();
+        } catch (GuzzleException $e) {
+            return json_encode([
+                'error'   => true,
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+}
+       ?>
+    <p>Mcp for castle</p>
+    <p>How to use: connect to AI and it'll make decks for you</p>
+  </body>
+</html>
